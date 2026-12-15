@@ -1,6 +1,9 @@
-# Construit la version installable (appli web) à partir de ../budget/index.html
+# Construit l'appli installable (index.html + sw.js à la racine) à partir de source/budget-claude.html
+# Usage : python3 source/build.py
 import re,pathlib
-src=pathlib.Path(__file__).parent.parent/'budget'/'index.html'
+here=pathlib.Path(__file__).resolve().parent
+src=here/'budget-claude.html'
+root=here.parent
 s=src.read_text()
 def r(a,b):
     global s
@@ -30,10 +33,10 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
 navigator.storage?.persist?.().catch(()=>{});
 </script>
 </body>''')
-out=pathlib.Path(__file__).parent/'index.html'
+out=root/'index.html'
 out.write_text(s)
 v=__import__('hashlib').sha1(s.encode()).hexdigest()[:8]
-sw=(pathlib.Path(__file__).parent/'sw.js')
+sw=(root/'sw.js')
 sw.write_text(sw.read_text().split('\n',1)[1] if sw.exists() and sw.read_text().startswith('const V=') else sw.read_text())
 sw.write_text("const V='budget-"+v+"';\n"+sw.read_text())
 print('ok',v)
