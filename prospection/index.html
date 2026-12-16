@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Carnet de prospection</title>
-<meta name="claude:search" content="Carnet de prospection pour la vente directe sur Instagram et TikTok. On y note les profils repérés, on les score selon des critères de ciblage, on suit chaque contact par étape et on planifie les relances. Comprend un plan de recherche par hashtags, des modèles de messages privés à copier et un export CSV. Ressemble à un petit CRM en tableau kanban, en rose profond sur fond blanc.">
+<meta name="claude:search" content="Carnet de prospection pour la vente directe sur Instagram et TikTok. On y note les profils repérés, on les score selon des critères de ciblage, on suit chaque contact par étape et on planifie les relances. Comprend un plan de recherche par hashtags, des modèles de messages privés à copier, avec le lien de sa page bio, et un export CSV. Ressemble à un petit CRM en tableau kanban, en rose profond sur fond blanc.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -155,7 +155,8 @@ dialog::backdrop{background:rgb(0 0 0/.45)}
 <section class="band" id="messages" style="padding-top:0"><div class="wrap">
   <h2>Modèles de messages</h2>
   <p class="note">Choisis un prospect et le message se remplit avec son prénom et ton détail. Retouche-le toujours un peu avant d'envoyer : un message copié-collé se repère tout de suite.</p>
-  <div class="tools"><select id="who"><option value="">Choisir un prospect…</option></select></div>
+  <div class="tools"><select id="who"><option value="">Choisir un prospect…</option></select><label style="flex:1 1 260px">Mon lien (bio.site)<input id="link" type="url" inputmode="url" value="https://bio.site/laetides54"></label></div>
+  <p class="note">Ton lien apparaît seulement dans les messages envoyés après une première réponse. Un lien dans un premier message privé ressemble à du spam, et Instagram peut le filtrer.</p>
   <div class="tpl" id="tpl"></div>
 </div></section>
 
@@ -205,9 +206,11 @@ const HASH=[
 ];
 const TPL=[
  {t:'Cliente : premier message',m:`Coucou {prenom} ! J'ai vu ton post ({detail}) et ça m'a fait sourire, on a les mêmes goûts 😊\nJe travaille dans le parfum et les cosmétiques, je fais découvrir des fragrances par familles (vanillé, boisé, floral…).\nSi ça te dit, je peux t'envoyer 2-3 idées selon ce que tu aimes. Aucune obligation hein !`},
- {t:'Cliente : proposer un échantillon',m:`Avec plaisir {prenom} ! D'après ce que tu me dis, je pense que tu aimerais les notes {detail}.\nLe mieux c'est de tester : je peux te faire parvenir des échantillons, comme ça tu sens sur ta peau avant de décider. Tu préfères plutôt frais ou plutôt gourmand ?`},
+ {t:'Cliente : elle demande à voir les produits',m:`Avec plaisir {prenom} ! Tout est regroupé ici : {lien}\nTu y trouveras les parfums par familles, les soins et les produits maison. Dis-moi ce qui te tente et je te conseille 😊`},
+ {t:'Cliente : proposer un échantillon',m:`Avec plaisir {prenom} ! D'après ce que tu me dis, je pense que tu aimerais les notes {detail}.\nLe mieux c'est de tester : je peux te faire parvenir des échantillons, comme ça tu sens sur ta peau avant de décider. Tu préfères plutôt frais ou plutôt gourmand ?\nEt si tu veux voir ce que je propose en attendant : {lien}`},
  {t:'Relance douce (une seule fois)',m:`Hello {prenom}, je reviens vers toi vite fait pour mon message de l'autre jour 🙂\nSi ce n'est pas le moment, aucun souci, je ne t'embête plus. Belle journée !`},
- {t:'Future conseillère : ouvrir la discussion',m:`Coucou {prenom} ! Je te suis depuis peu, j'aime beaucoup ta façon de parler de {detail}.\nDe mon côté je fais de la vente directe (parfum, cosmétique, maison) à côté. Je ne vais pas te vendre du rêve : ça demande du temps et ça ne marche pas pour tout le monde.\nSi un jour tu es curieuse de voir comment ça se passe concrètement, je te raconte, sans pression.`}
+ {t:'Future conseillère : ouvrir la discussion',m:`Coucou {prenom} ! Je te suis depuis peu, j'aime beaucoup ta façon de parler de {detail}.\nDe mon côté je fais de la vente directe (parfum, cosmétique, maison) à côté. Je ne vais pas te vendre du rêve : ça demande du temps et ça ne marche pas pour tout le monde.\nSi un jour tu es curieuse de voir comment ça se passe concrètement, je te raconte, sans pression.`},
+ {t:'Future conseillère : elle est curieuse',m:`Super {prenom} ! Je t'explique tout simplement : comment je m'organise, ce que ça me prend comme temps, et aussi ce qui est moins facile.\nTu as un aperçu de mon activité ici : {lien}\nOn peut s'appeler 15 minutes cette semaine si tu veux, tu me dis ce qui t'arrange.`}
 ];
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -278,13 +281,15 @@ function render(){
   sel.value=items[cur]?cur:'';renderTpl();
 }
 function renderTpl(){const p=items[$('#who').value];
-  const fill=m=>m.replace(/\{prenom\}/g,p&&p.name?p.name:'{prenom}').replace(/\{detail\}/g,p&&p.note?p.note:'{detail}');
+  const fill=m=>m.replace(/\{prenom\}/g,p&&p.name?p.name:'{prenom}').replace(/\{detail\}/g,p&&p.note?p.note:'{detail}').replace(/\{lien\}/g,$('#link').value.trim()||'{lien}');
   $('#tpl').innerHTML=TPL.map((x,i)=>`<section><h3>${esc(x.t)}</h3><pre id="t${i}">${esc(fill(x.m))}</pre><div class="row"><button class="small" data-copy="t${i}">Copier</button></div></section>`).join('')}
 $('#hash').innerHTML=HASH.map(g=>`<section><h3>${esc(g.t)}</h3><p>${esc(g.d)}</p><div class="chips">${g.h.map(h=>`<a href="https://www.instagram.com/explore/tags/${h}/" target="_blank" rel="noopener">#${h} · IG</a><a href="https://www.tiktok.com/tag/${h}" target="_blank" rel="noopener">TikTok</a>`).join('')}</div></section>`).join('');
 
 /* ---------- actions ---------- */
 ['#q','#fltType','#fltNet'].forEach(s=>$(s).addEventListener('input',render));
 $('#who').addEventListener('change',renderTpl);
+try{const l=localStorage.getItem('prospection.link');if(l!==null)$('#link').value=l}catch(e){}
+$('#link').addEventListener('input',()=>{try{localStorage.setItem('prospection.link',$('#link').value)}catch(e){}renderTpl()});
 document.addEventListener('change',e=>{if(e.target.dataset.act!=='stage')return;const p={...items[e.target.closest('[data-id]').dataset.id]};
   p.stage=e.target.value;p.updated=today();
   if(p.stage==='sent'&&!p.due)p.due=plus(3);
