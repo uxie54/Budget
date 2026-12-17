@@ -114,8 +114,8 @@ dialog::backdrop{background:rgb(0 0 0/.45)}
       <label>Pseudo<input id="fHandle" required placeholder="@pseudo"></label>
       <label>Prénom (si connu)<input id="fName"></label>
       <label>Réseau<select id="fNet"><option>Instagram</option><option>TikTok</option></select></label>
-      <label>Je la vois comme<select id="fType"><option value="cliente">Cliente potentielle</option><option value="recrue">Future conseillère</option><option value="les deux">Les deux</option></select></label>
-      <label>Intérêt principal<select id="fInt"><option>Parfum</option><option>Cosmétique / soin</option><option>Maison / ménage</option><option>Revenu complémentaire</option><option>Autre</option></select></label>
+      <label>Je la vois comme<select id="fType"><option value="recrue">Future conseillère</option><option value="cliente">Cliente potentielle</option><option value="les deux">Les deux</option></select></label>
+      <label>Intérêt principal<select id="fInt"><option>Revenu complémentaire</option><option>Reconversion</option><option>Projet perso</option><option>Parfum</option><option>Cosmétique / soin</option><option>Maison / ménage</option><option>Autre</option></select></label>
       <label>Abonnés (environ)<input id="fFol" type="number" min="0" inputmode="numeric"></label>
       <label>Ville / région<input id="fCity"></label>
       <label>Trouvée via<input id="fSrc" placeholder="#parfumaddict, commentaire chez…"></label>
@@ -190,28 +190,30 @@ dialog::backdrop{background:rgb(0 0 0/.45)}
 <script>
 {
 const CRIT=[
- {k:'actif',t:'Actif : a publié cette semaine',w:20},
- {k:'interet',t:'Parle de parfum, beauté ou maison',w:25},
- {k:'echange',t:'A déjà interagi (commentaire, story, like)',w:20},
- {k:'vrai',t:'Abonnés réels : commentaires cohérents avec la taille',w:10},
- {k:'zone',t:'Dans ma zone ou livrable facilement',w:10},
- {k:'besoin',t:'Exprime un besoin (cherche un parfum, veut un revenu en plus…)',w:15}
+ {k:'actif',t:'Active : a publié ou commenté cette semaine',w:20},
+ {k:'interet',t:'Parle de complément de revenu, de reconversion ou d’un projet perso',w:25},
+ {k:'echange',t:'A commenté sur le sujet (c’est comme ça que tu l’as trouvée)',w:20},
+ {k:'vrai',t:'Vrai profil perso (pas une page pro, pas un faux compte)',w:10},
+ {k:'zone',t:'Situation qui peut coller (temps partiel, congé parental, envie de plus)',w:10},
+ {k:'besoin',t:'Pose une question ou exprime un besoin concret',w:15}
 ];
 const STAGES=[['new','À contacter'],['sent','Contactée'],['reply','A répondu'],['meet','Échantillon / vidéo vue'],['won','Gagnée'],['lost','Pas intéressée']];
 const HASH=[
- {t:'Clientes parfum',d:'Des gens qui parlent de parfum et cherchent « leur » odeur.',h:['parfum','parfumaddict','parfumfemme','parfumhomme','collectionparfum','odeurdujour','perfumetok']},
- {t:'Beauté et soin',d:'Des routines, des avis produits, des petites créatrices beauté.',h:['routinebeaute','skincareroutine','soinvisage','beautefrance','cosmetique','makeupfrance']},
- {t:'Maison et ménage',d:'Une communauté très active sur TikTok, ouverte aux produits maison.',h:['cleantok','menage','organisationmaison','astucemenage','maisonpropre','routinemenage']},
- {t:'Futures conseillères',d:'Des profils qui parlent de reconversion ou de projet perso. Pas de promesse de revenus.',h:['mamanentrepreneur','reconversionprofessionnelle','entrepreneuse','projetperso','femmeentrepreneur','mompreneur']}
+ {g:'c',t:'Clientes parfum',d:'Des gens qui parlent de parfum et cherchent « leur » odeur.',h:['parfum','parfumaddict','parfumfemme','parfumhomme','collectionparfum','odeurdujour','perfumetok']},
+ {g:'c',t:'Beauté et soin',d:'Des routines, des avis produits, des petites créatrices beauté.',h:['routinebeaute','skincareroutine','soinvisage','beautefrance','cosmetique','makeupfrance']},
+ {g:'c',t:'Maison et ménage',d:'Une communauté très active sur TikTok, ouverte aux produits maison.',h:['cleantok','menage','organisationmaison','astucemenage','maisonpropre','routinemenage']},
+ {t:'Complément de revenu',d:'Là où ton premier message marche le mieux : des gens qui commentent sur le fait de vouloir gagner un peu plus.',h:['complementderevenu','revenucomplementaire','revenuenplus','travailleramaison','teletravail','finsdemois']},
+ {t:'Reconversion et projet perso',d:'Des profils qui réfléchissent à changer de vie ou à lancer quelque chose.',h:['reconversionprofessionnelle','reconversion','projetperso','entrepreneuse','femmeentrepreneur','mamanentrepreneur','mompreneur']},
+ {t:'Ton propre milieu',d:'Des gens qui te ressemblent : ton métier te rend crédible auprès d’eux.',h:['assistantematernelle','assmat','nounou','mamanaufoyer','congeparental','mamansolo']}
 ];
 const TPL=[
- {t:'Cliente : premier message',m:`Coucou {prenom} ! J'ai vu ton post ({detail}) et ça m'a fait sourire, on a les mêmes goûts 😊\nJe travaille dans le parfum et les cosmétiques, je fais découvrir des fragrances par familles (vanillé, boisé, floral…).\nSi ça te dit, je peux t'envoyer 2-3 idées selon ce que tu aimes. Aucune obligation hein !`},
- {t:'Cliente : elle demande à voir les produits',m:`Avec plaisir {prenom} ! Tout est regroupé ici : {lien}\nTu y trouveras les parfums par familles, les soins et les produits maison. Dis-moi ce qui te tente et je te conseille 😊`},
- {t:'Cliente : proposer un échantillon',m:`Avec plaisir {prenom} ! D'après ce que tu me dis, je pense que tu aimerais les notes {detail}.\nLe mieux c'est de tester : je peux te faire parvenir des échantillons, comme ça tu sens sur ta peau avant de décider. Tu préfères plutôt frais ou plutôt gourmand ?\nEt si tu veux voir ce que je propose en attendant : {lien}`},
- {t:'Relance douce (une seule fois)',m:`Hello {prenom}, je reviens vers toi vite fait pour mon message de l'autre jour 🙂\nSi ce n'est pas le moment, aucun souci, je ne t'embête plus. Belle journée !`},
  {t:'Future conseillère : premier message',m:`Coucou, j’ai vu ton commentaire sur le complément de revenu 😊 Moi je suis assistante maternelle et je vends des parfums à côté pour compléter mes revenus. Si tu veux, je peux t’expliquer comment ça marche, sans engagement. Tu recherches plutôt un petit complément ou quelque chose de plus régulier ?`},
  {t:'Future conseillère : envoyer la vidéo',m:`Super, merci pour ta réponse {prenom} 😊\nLe plus simple pour comprendre, c’est la présentation que notre responsable a enregistrée, tout y est expliqué : {video}\nRegarde-la tranquillement quand tu as un moment, et dis-moi ce que tu en penses ou les questions que tu te poses. Je te réponds ici.`},
- {t:'Future conseillère : après la vidéo',m:`Coucou {prenom} ! Tu as eu le temps de regarder la vidéo ? 😊\nAucune pression, dis-moi juste ce qui t’a parlé ou ce qui te fait hésiter, je te réponds franchement.`}
+ {t:'Future conseillère : après la vidéo',m:`Coucou {prenom} ! Tu as eu le temps de regarder la vidéo ? 😊\nAucune pression, dis-moi juste ce qui t’a parlé ou ce qui te fait hésiter, je te réponds franchement.`},
+ {g:'c',t:'Cliente : premier message',m:`Coucou {prenom} ! J'ai vu ton post ({detail}) et ça m'a fait sourire, on a les mêmes goûts 😊\nJe travaille dans le parfum et les cosmétiques, je fais découvrir des fragrances par familles (vanillé, boisé, floral…).\nSi ça te dit, je peux t'envoyer 2-3 idées selon ce que tu aimes. Aucune obligation hein !`},
+ {g:'c',t:'Cliente : elle demande à voir les produits',m:`Avec plaisir {prenom} ! Tout est regroupé ici : {lien}\nTu y trouveras les parfums par familles, les soins et les produits maison. Dis-moi ce qui te tente et je te conseille 😊`},
+ {g:'c',t:'Cliente : proposer un échantillon',m:`Avec plaisir {prenom} ! D'après ce que tu me dis, je pense que tu aimerais les notes {detail}.\nLe mieux c'est de tester : je peux te faire parvenir des échantillons, comme ça tu sens sur ta peau avant de décider. Tu préfères plutôt frais ou plutôt gourmand ?\nEt si tu veux voir ce que je propose en attendant : {lien}`},
+ {g:'c',t:'Relance douce (une seule fois)',m:`Hello {prenom}, je reviens vers toi vite fait pour mon message de l'autre jour 🙂\nSi ce n'est pas le moment, aucun souci, je ne t'embête plus. Belle journée !`}
 ];
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -283,8 +285,11 @@ function render(){
 }
 function renderTpl(){const p=items[$('#who').value];
   const fill=m=>m.replace(/\{prenom\}/g,p&&p.name?p.name:'{prenom}').replace(/\{detail\}/g,p&&p.note?p.note:'{detail}').replace(/\{lien\}/g,$('#link').value.trim()||'{lien}').replace(/\{video\}/g,$('#video').value.trim()||'{video}').replace(/ \{prenom\}/g,'');
-  $('#tpl').innerHTML=TPL.map((x,i)=>`<section><h3>${esc(x.t)}</h3><pre id="t${i}">${esc(fill(x.m))}</pre><div class="row"><button class="small" data-copy="t${i}">Copier</button></div></section>`).join('')}
-$('#hash').innerHTML=HASH.map(g=>`<section><h3>${esc(g.t)}</h3><p>${esc(g.d)}</p><div class="chips">${g.h.map(h=>`<a href="https://www.instagram.com/explore/tags/${h}/" target="_blank" rel="noopener">#${h} · IG</a><a href="https://www.tiktok.com/tag/${h}" target="_blank" rel="noopener">TikTok</a>`).join('')}</div></section>`).join('');
+  const box=(x,i)=>`<section><h3>${esc(x.t)}</h3><pre id="t${i}">${esc(fill(x.m))}</pre><div class="row"><button class="small" data-copy="t${i}">Copier</button></div></section>`;
+  const open=$('#tplC')?.open;
+  $('#tpl').innerHTML=TPL.map((x,i)=>x.g?'':box(x,i)).join('')+`<details id="tplC" style="grid-column:1/-1" ${open?'open':''}><summary class="note" style="cursor:pointer;padding:10px 0">Messages pour les clientes (pour plus tard)</summary><div class="tpl">${TPL.map((x,i)=>x.g?box(x,i):'').join('')}</div></details>`}
+const hcard=g=>`<section><h3>${esc(g.t)}</h3><p>${esc(g.d)}</p><div class="chips">${g.h.map(h=>`<a href="https://www.instagram.com/explore/tags/${h}/" target="_blank" rel="noopener">#${h} · IG</a><a href="https://www.tiktok.com/tag/${h}" target="_blank" rel="noopener">TikTok</a>`).join('')}</div></section>`;
+$('#hash').innerHTML=HASH.filter(g=>!g.g).map(hcard).join('')+`<details style="grid-column:1/-1"><summary class="note" style="cursor:pointer;padding:10px 0">Hashtags pour trouver des clientes (pour plus tard)</summary><div class="hash">${HASH.filter(g=>g.g).map(hcard).join('')}</div></details>`;
 
 /* ---------- actions ---------- */
 ['#q','#fltType','#fltNet'].forEach(s=>$(s).addEventListener('input',render));
