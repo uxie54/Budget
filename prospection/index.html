@@ -159,7 +159,7 @@ nav a.on .cnt{background:var(--roseink);color:var(--rose)}
 
 <section class="band" id="messages"><div class="wrap">
   <p class="note">Choisis un prospect et le message se remplit avec son prénom et ton détail. Retouche-le toujours un peu avant d'envoyer : un message copié-collé se repère tout de suite.</p>
-  <div class="tools"><select id="who"><option value="">Choisir un prospect…</option></select><label style="flex:1 1 260px">Mon lien (bio.site)<input id="link" type="url" inputmode="url" value="https://bio.site/laetides54"></label><label style="flex:1 1 260px">Vidéo de présentation (YouTube)<input id="video" type="url" inputmode="url" placeholder="Colle ici le lien de la vidéo"></label></div>
+  <div class="tools"><select id="who"><option value="">Choisir un prospect…</option></select><label style="flex:1 1 260px">Mon lien (bio.site)<input id="link" type="url" inputmode="url" value="https://bio.site/laetides54"></label><label style="flex:1 1 260px">Vidéo de présentation (YouTube)<input id="video" type="url" inputmode="url" placeholder="Colle ici le lien de la vidéo" value="https://www.youtube.com/watch?v=nPQYxSNI5vo"></label></div>
   <p class="note">Ton lien et la vidéo apparaissent seulement dans les messages envoyés après une première réponse. Un lien dans un premier message privé ressemble à du spam, et Instagram peut le filtrer.</p>
   <div class="tpl" id="tpl"></div>
 </div></section>
@@ -298,9 +298,9 @@ $('#hash').innerHTML=HASH.filter(g=>!g.g).map(hcard).join('')+`<details style="g
 /* ---------- actions ---------- */
 ['#q','#fltType','#fltNet'].forEach(s=>$(s).addEventListener('input',render));
 $('#who').addEventListener('change',renderTpl);
-try{const l=localStorage.getItem('prospection.link');if(l!==null)$('#link').value=l}catch(e){}
+try{const l=localStorage.getItem('prospection.link');if(l&&l.trim())$('#link').value=l}catch(e){}
 $('#link').addEventListener('input',()=>{try{localStorage.setItem('prospection.link',$('#link').value)}catch(e){}renderTpl()});
-try{const v=localStorage.getItem('prospection.video');if(v)$('#video').value=v}catch(e){}
+try{const v=localStorage.getItem('prospection.video');if(v&&v.trim())$('#video').value=v}catch(e){}
 $('#video').addEventListener('input',()=>{try{localStorage.setItem('prospection.video',$('#video').value)}catch(e){}renderTpl()});
 document.addEventListener('change',e=>{if(e.target.dataset.act!=='stage')return;const p={...items[e.target.closest('[data-id]').dataset.id]};
   p.stage=e.target.value;p.updated=today();
