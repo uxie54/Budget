@@ -125,7 +125,7 @@ nav a.on .cnt{background:var(--roseink);color:var(--rose)}
     <div class="grid" style="align-content:start">
       <label>Pseudo<input id="fHandle" required placeholder="@pseudo"></label>
       <label>Prénom (si connu)<input id="fName"></label>
-      <label>Réseau<select id="fNet"><option>Instagram</option><option>TikTok</option></select></label>
+      <label>Depuis mon compte<select id="fAcc"></select></label>
       <label>Je la vois comme<select id="fType"><option value="recrue">Future conseillère</option><option value="cliente">Cliente potentielle</option><option value="les deux">Les deux</option></select></label>
       <label>Intérêt principal<select id="fInt"><option>Revenu complémentaire</option><option>Reconversion</option><option>Projet perso</option><option>Parfum</option><option>Cosmétique / soin</option><option>Maison / ménage</option><option>Autre</option></select></label>
       <label>Abonnés (environ)<input id="fFol" type="number" min="0" inputmode="numeric"></label>
@@ -145,7 +145,7 @@ nav a.on .cnt{background:var(--roseink);color:var(--rose)}
   <div class="tools">
     <input id="q" type="search" placeholder="Rechercher un pseudo, une ville, une note…">
     <select id="fltType"><option value="">Tous les profils</option><option value="cliente">Clientes</option><option value="recrue">Futures conseillères</option></select>
-    <select id="fltNet"><option value="">Tous réseaux</option><option>Instagram</option><option>TikTok</option></select>
+    <select id="fltNet"></select>
     <button id="exp" type="button">Exporter en CSV</button>
   </div>
   <div class="board" id="board"></div>
@@ -183,6 +183,7 @@ nav a.on .cnt{background:var(--roseink);color:var(--rose)}
   <h3 id="dTitle" style="margin-bottom:12px">Modifier</h3>
   <div class="grid">
     <label>Prénom<input id="dName"></label>
+    <label>Depuis mon compte<select id="dAcc"></select></label>
     <label>Relance le<input id="dDue" type="date"></label>
     <label style="grid-column:1/-1">Notes<textarea id="dNote"></textarea></label>
     <label class="chk" style="grid-column:1/-1"><input type="checkbox" id="dOpt"> Ne plus contacter (a refusé ou demandé d'arrêter)</label>
@@ -249,22 +250,29 @@ $('#crit').innerHTML=CRIT.map(c=>`<label class="chk"><input type="checkbox" id="
 const formCrit=()=>Object.fromEntries(CRIT.map(c=>[c.k,$('#c_'+c.k).checked]));
 const meter=()=>{const s=score(formCrit());$('#mVal').textContent=s;$('#mBar').style.width=s+'%'};
 $('#crit').addEventListener('change',meter);
-$('#f').addEventListener('reset',()=>setTimeout(meter));
+$('#f').addEventListener('reset',()=>setTimeout(()=>{meter();try{const l=localStorage.getItem('prospection.acc');if(l)$('#fAcc').value=l}catch(e){}}));
 $('#f').addEventListener('submit',e=>{e.preventDefault();
   const handle=$('#fHandle').value.trim();if(!handle)return;
   const h=handle.startsWith('@')?handle:'@'+handle;
-  const dupe=Object.values(items).find(p=>p.handle.toLowerCase()===h.toLowerCase()&&p.net===$('#fNet').value);
+  const dupe=Object.values(items).find(p=>p.handle.toLowerCase()===h.toLowerCase()&&accOf(p)===$('#fAcc').value);
   if(dupe){toast(h+' est déjà dans ton suivi');return}
-  const p={id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),handle:h,name:$('#fName').value.trim(),net:$('#fNet').value,type:$('#fType').value,
+  const p={id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),handle:h,name:$('#fName').value.trim(),acc:$('#fAcc').value,net:accNet($('#fAcc').value),type:$('#fType').value,
     interest:$('#fInt').value,followers:$('#fFol').value?Number($('#fFol').value):null,city:$('#fCity').value.trim(),source:$('#fSrc').value.trim(),
     note:$('#fNote').value.trim(),crit:formCrit(),stage:'new',due:'',optout:false,created:today(),updated:today()};
   p.score=score(p.crit);put(p);e.target.reset();meter();toast(h+' ajoutée · score '+p.score);$('#fHandle').focus()});
 
 /* ---------- render ---------- */
 function filtered(){const q=$('#q').value.toLowerCase().trim(),t=$('#fltType').value,n=$('#fltNet').value;
-  return Object.values(items).filter(p=>(!t||p.type===t||p.type==='les deux')&&(!n||p.net===n)&&
+  return Object.values(items).filter(p=>(!t||p.type===t||p.type==='les deux')&&(!n||accOf(p)===n)&&
     (!q||[p.handle,p.name,p.city,p.note,p.source,p.interest].join(' ').toLowerCase().includes(q)))
     .sort((a,b)=>(b.score||0)-(a.score||0))}
+const ACC=[{id:'ig1',net:'Instagram',h:'@laetides54'},{id:'tt1',net:'TikTok',h:'@kaia54340'},{id:'tt2',net:'TikTok',h:'2e compte'}];
+const accNet=id=>(ACC.find(a=>a.id===id)||ACC[0]).net;
+const accOf=p=>p.acc&&ACC.some(a=>a.id===p.acc)?p.acc:(p.net==='TikTok'?'tt1':'ig1');
+const accShort=id=>{const a=ACC.find(x=>x.id===id)||ACC[0];return a.net+' · '+a.h};
+{const o=ACC.map(a=>`<option value="${a.id}">${esc(accShort(a.id))}</option>`).join('');$('#fAcc').innerHTML=o;$('#dAcc').innerHTML=o;$('#fltNet').innerHTML='<option value="">Tous mes comptes</option>'+o;
+ try{const l=localStorage.getItem('prospection.acc');if(l&&ACC.some(a=>a.id===l))$('#fAcc').value=l}catch(e){}
+ $('#fAcc').addEventListener('change',()=>{try{localStorage.setItem('prospection.acc',$('#fAcc').value)}catch(e){}})}
 const STEPS=['Contact','Vidéo','Après vidéo'];
 function lastSent(p){const s=p.sent||{};const n=[3,2,1].find(k=>s[k]);if(!n)return '<p class="last">Aucun message envoyé</p>';
   return `<p class="last">Dernier : message ${n}${/^\d{4}-/.test(s[n])?' le '+fr(s[n]):''}</p>`}
@@ -279,7 +287,7 @@ function markSent(p,n,on){p.sent={...(p.sent||{})};
 function cardHtml(p){const url=profileUrl(p);const due=p.due&&!p.optout&&['sent','reply','meet'].includes(p.stage)?`<span class="due ${p.due<today()?'late':''}">Relance ${p.due<=today()?"aujourd'hui":'le '+fr(p.due)}</span>`:'';
   return `<div class="card" data-id="${esc(p.id)}">
    <div class="h">${url?`<a class="p" href="${esc(url)}" target="_blank" rel="noopener">${esc(p.handle)}</a>`:`<span class="p">${esc(p.handle)}</span>`}<span class="sc" title="Score">${esc(p.score)}</span></div>
-   <div class="row"><span class="tag">${esc(p.net)}</span><span class="tag ${p.type!=='cliente'?'r':''}">${p.type==='cliente'?'Cliente':p.type==='recrue'?'Conseillère':'Cliente + conseillère'}</span>${p.optout?'<span class="tag">Ne plus contacter</span>':''}</div>
+   <div class="row"><span class="tag">${esc(accShort(accOf(p)))}</span><span class="tag ${p.type!=='cliente'?'r':''}">${p.type==='cliente'?'Cliente':p.type==='recrue'?'Conseillère':'Cliente + conseillère'}</span>${p.optout?'<span class="tag">Ne plus contacter</span>':''}</div>
    <p>${esc([p.name,p.interest,p.city,p.followers?p.followers+' abonnés':''].filter(Boolean).join(' · '))}</p>
    ${p.note?`<p>${esc(p.note)}</p>`:''}
    <div class="steps" role="group" aria-label="Messages envoyés">${STEPS.map((l,i)=>{const n=i+1,d=(p.sent||{})[n];return `<button class="st ${d?'done':''}" data-act="step" data-n="${n}" aria-pressed="${!!d}" title="${d?'Envoyé':'Pas encore envoyé'} · toucher pour changer">${n} · ${l}</button>`}).join('')}</div>
@@ -334,17 +342,17 @@ document.addEventListener('click',async e=>{
   if(b.dataset.act==='step'){const n=Number(b.dataset.n);markSent(p,n,!(p.sent||{})[n]);return}
   if(b.dataset.act==='done'){p.due='';p.followed=true;p.updated=today();put(p);toast('Relance notée. Si pas de réponse, passe-la en « Pas intéressée ».')}
   if(b.dataset.act==='drop'){p.stage='lost';p.due='';put(p)}
-  if(b.dataset.act==='edit'){editId=id;$('#dTitle').textContent=p.handle;$('#dName').value=p.name||'';$('#dDue').value=p.due||'';$('#dNote').value=p.note||'';$('#dOpt').checked=!!p.optout;$('#dlg').showModal()}
+  if(b.dataset.act==='edit'){editId=id;$('#dTitle').textContent=p.handle;$('#dName').value=p.name||'';$('#dAcc').value=accOf(p);$('#dDue').value=p.due||'';$('#dNote').value=p.note||'';$('#dOpt').checked=!!p.optout;$('#dlg').showModal()}
 });
-$('#dOk').addEventListener('click',()=>{const p={...items[editId]};p.name=$('#dName').value.trim();p.due=$('#dDue').value;p.note=$('#dNote').value.trim();p.optout=$('#dOpt').checked;
+$('#dOk').addEventListener('click',()=>{const p={...items[editId]};p.name=$('#dName').value.trim();p.acc=$('#dAcc').value;p.net=accNet(p.acc);p.due=$('#dDue').value;p.note=$('#dNote').value.trim();p.optout=$('#dOpt').checked;
   if(p.optout){p.stage='lost';p.due=''}p.updated=today();put(p)});
 $('#dDel').addEventListener('click',()=>{if($('#dDel').dataset.sure){del(editId);$('#dlg').close();toast('Fiche supprimée')}else{$('#dDel').dataset.sure=1;$('#dDel').textContent='Confirmer la suppression'}});
 $('#dlg').addEventListener('close',()=>{delete $('#dDel').dataset.sure;$('#dDel').textContent='Supprimer la fiche'});
 
 $('#exp').addEventListener('click',async()=>{
-  const cols=['handle','name','net','type','interest','followers','city','source','score','stage','due','optout','note','created'];
+  const cols=['handle','name','acc','type','interest','followers','city','source','score','stage','due','optout','note','created'];
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  const csv='﻿'+cols.join(';')+'\n'+Object.values(items).map(p=>cols.map(k=>q(k==='stage'?(STAGES.find(s=>s[0]===p.stage)||[])[1]:p[k])).join(';')).join('\n');
+  const csv='﻿'+cols.join(';')+'\n'+Object.values(items).map(p=>cols.map(k=>q(k==='acc'?accShort(accOf(p)):k==='stage'?(STAGES.find(s=>s[0]===p.stage)||[])[1]:p[k])).join(';')).join('\n');
   try{const d=await claude.use('downloads');if(d){await d.save({filename:'prospects-'+today()+'.csv',data:new Blob([csv],{type:'text/csv'})});return}}catch(err){}
   try{await navigator.clipboard.writeText(csv);toast('CSV copié : colle-le dans un tableur')}catch(err){toast("Export indisponible ici")}
 });
