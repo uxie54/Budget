@@ -98,6 +98,10 @@ nav a.on .cnt{background:var(--roseink);color:var(--rose)}
 .cnt{font:600 14px Inter,sans-serif;background:var(--pale);color:var(--ink);border-radius:999px;padding:3px 10px}
 .cnt.hot{background:var(--rose);color:var(--roseink)}
 .cnt:empty{display:none}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.st{min-height:36px;padding:0 10px;font:600 13px Inter,sans-serif;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--mute)}
+.st.done{background:var(--rose);border-color:var(--rose);color:var(--roseink)}
+.card p.last{margin:6px 0 0;color:var(--ink);font-size:13px;font-weight:600}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -210,9 +214,9 @@ const HASH=[
  {t:'Ton propre milieu',d:'Des gens qui te ressemblent : ton métier te rend crédible auprès d’eux.',h:['assistantematernelle','assmat','nounou','mamanaufoyer','congeparental','mamansolo']}
 ];
 const TPL=[
- {t:'Future conseillère : premier message',m:`Coucou, j’ai vu ton commentaire sur le complément de revenu 😊 Moi je suis assistante maternelle et je vends des parfums à côté pour compléter mes revenus. Si tu veux, je peux t’expliquer comment ça marche, sans engagement. Tu recherches plutôt un petit complément ou quelque chose de plus régulier ?`},
- {t:'Future conseillère : envoyer la vidéo',m:`Super, merci pour ta réponse {prenom} 😊\nLe plus simple pour comprendre, c’est la présentation que notre responsable a enregistrée, tout y est expliqué : {video}\nRegarde-la tranquillement quand tu as un moment, et dis-moi ce que tu en penses ou les questions que tu te poses. Je te réponds ici.`},
- {t:'Future conseillère : après la vidéo',m:`Coucou {prenom} ! Tu as eu le temps de regarder la vidéo ? 😊\nAucune pression, dis-moi juste ce qui t’a parlé ou ce qui te fait hésiter, je te réponds franchement.`},
+ {n:1,t:'Message 1 · premier message',m:`Coucou, j’ai vu ton commentaire sur le complément de revenu 😊 Moi je suis assistante maternelle et je vends des parfums à côté pour compléter mes revenus. Si tu veux, je peux t’expliquer comment ça marche, sans engagement. Tu recherches plutôt un petit complément ou quelque chose de plus régulier ?`},
+ {n:2,t:'Message 2 · envoyer la vidéo',m:`Super, merci pour ta réponse {prenom} 😊\nLe plus simple pour comprendre, c’est la présentation que notre responsable a enregistrée, tout y est expliqué : {video}\nRegarde-la tranquillement quand tu as un moment, et dis-moi ce que tu en penses ou les questions que tu te poses. Je te réponds ici.`},
+ {n:3,t:'Message 3 · après la vidéo',m:`Coucou {prenom} ! Tu as eu le temps de regarder la vidéo ? 😊\nAucune pression, dis-moi juste ce qui t’a parlé ou ce qui te fait hésiter, je te réponds franchement.`},
  {g:'c',t:'Cliente : premier message',m:`Coucou {prenom} ! J'ai vu ton post ({detail}) et ça m'a fait sourire, on a les mêmes goûts 😊\nJe travaille dans le parfum et les cosmétiques, je fais découvrir des fragrances par familles (vanillé, boisé, floral…).\nSi ça te dit, je peux t'envoyer 2-3 idées selon ce que tu aimes. Aucune obligation hein !`},
  {g:'c',t:'Cliente : elle demande à voir les produits',m:`Avec plaisir {prenom} ! Tout est regroupé ici : {lien}\nTu y trouveras les parfums par familles, les soins et les produits maison. Dis-moi ce qui te tente et je te conseille 😊`},
  {g:'c',t:'Cliente : proposer un échantillon',m:`Avec plaisir {prenom} ! D'après ce que tu me dis, je pense que tu aimerais les notes {detail}.\nLe mieux c'est de tester : je peux te faire parvenir des échantillons, comme ça tu sens sur ta peau avant de décider. Tu préfères plutôt frais ou plutôt gourmand ?\nEt si tu veux voir ce que je propose en attendant : {lien}`},
@@ -261,12 +265,25 @@ function filtered(){const q=$('#q').value.toLowerCase().trim(),t=$('#fltType').v
   return Object.values(items).filter(p=>(!t||p.type===t||p.type==='les deux')&&(!n||p.net===n)&&
     (!q||[p.handle,p.name,p.city,p.note,p.source,p.interest].join(' ').toLowerCase().includes(q)))
     .sort((a,b)=>(b.score||0)-(a.score||0))}
+const STEPS=['Contact','Vidéo','Après vidéo'];
+function lastSent(p){const s=p.sent||{};const n=[3,2,1].find(k=>s[k]);if(!n)return '<p class="last">Aucun message envoyé</p>';
+  return `<p class="last">Dernier : message ${n}${/^\d{4}-/.test(s[n])?' le '+fr(s[n]):''}</p>`}
+function markSent(p,n,on){p.sent={...(p.sent||{})};
+  if(on){p.sent[n]=today();for(let k=1;k<n;k++)if(!p.sent[k])p.sent[k]='avant';
+    if(n===1&&p.stage==='new'){p.stage='sent'}
+    if(n===2&&['new','sent'].includes(p.stage)){p.stage='reply'}
+    p.due=n===3?'':plus(3)}
+  else{for(let k=n;k<=3;k++)delete p.sent[k]}
+  p.updated=today();put(p);
+  toast(on?`Message ${n} noté pour ${p.handle}`+(p.due?' · relance le '+fr(p.due):''):`Message ${n} décoché pour ${p.handle}`)}
 function cardHtml(p){const url=profileUrl(p);const due=p.due&&!p.optout&&['sent','reply','meet'].includes(p.stage)?`<span class="due ${p.due<today()?'late':''}">Relance ${p.due<=today()?"aujourd'hui":'le '+fr(p.due)}</span>`:'';
   return `<div class="card" data-id="${esc(p.id)}">
    <div class="h">${url?`<a class="p" href="${esc(url)}" target="_blank" rel="noopener">${esc(p.handle)}</a>`:`<span class="p">${esc(p.handle)}</span>`}<span class="sc" title="Score">${esc(p.score)}</span></div>
    <div class="row"><span class="tag">${esc(p.net)}</span><span class="tag ${p.type!=='cliente'?'r':''}">${p.type==='cliente'?'Cliente':p.type==='recrue'?'Conseillère':'Cliente + conseillère'}</span>${p.optout?'<span class="tag">Ne plus contacter</span>':''}</div>
    <p>${esc([p.name,p.interest,p.city,p.followers?p.followers+' abonnés':''].filter(Boolean).join(' · '))}</p>
-   ${p.note?`<p>${esc(p.note)}</p>`:''}${due}
+   ${p.note?`<p>${esc(p.note)}</p>`:''}
+   <div class="steps" role="group" aria-label="Messages envoyés">${STEPS.map((l,i)=>{const n=i+1,d=(p.sent||{})[n];return `<button class="st ${d?'done':''}" data-act="step" data-n="${n}" aria-pressed="${!!d}" title="${d?'Envoyé':'Pas encore envoyé'} · toucher pour changer">${n} · ${l}</button>`}).join('')}</div>
+   ${lastSent(p)}${due}
    <div class="row"><select aria-label="Étape" data-act="stage">${STAGES.map(([k,l])=>`<option value="${k}" ${k===p.stage?'selected':''}>${l}</option>`).join('')}</select>
    <button class="small" data-act="msg">Message</button><button class="small" data-act="edit">Modifier</button></div></div>`}
 function render(){
@@ -289,7 +306,8 @@ function render(){
 }
 function renderTpl(){const p=items[$('#who').value];
   const fill=m=>m.replace(/\{prenom\}/g,p&&p.name?p.name:'{prenom}').replace(/\{detail\}/g,p&&p.note?p.note:'{detail}').replace(/\{lien\}/g,$('#link').value.trim()||'{lien}').replace(/\{video\}/g,$('#video').value.trim()||'{video}').replace(/ \{prenom\}/g,'');
-  const box=(x,i)=>`<section><h3>${esc(x.t)}</h3><pre id="t${i}">${esc(fill(x.m))}</pre><div class="row"><button class="small" data-copy="t${i}">Copier</button></div></section>`;
+  const box=(x,i)=>{const done=p&&x.n&&(p.sent||{})[x.n];
+    return `<section ${p&&x.n?`data-id="${esc(p.id)}"`:''}><h3>${esc(x.t)}</h3><pre id="t${i}">${esc(fill(x.m))}</pre><div class="row"><button class="small" data-copy="t${i}">Copier</button>${p&&x.n?(done?`<span class="note">Envoyé à ${esc(p.handle)} ✓</span>`:`<button class="small main" data-act="step" data-n="${x.n}">Noter comme envoyé à ${esc(p.handle)}</button>`):''}</div></section>`};
   const open=$('#tplC')?.open;
   $('#tpl').innerHTML=TPL.map((x,i)=>x.g?'':box(x,i)).join('')+`<details id="tplC" style="grid-column:1/-1" ${open?'open':''}><summary class="note" style="cursor:pointer;padding:10px 0">Messages pour les clientes (pour plus tard)</summary><div class="tpl">${TPL.map((x,i)=>x.g?box(x,i):'').join('')}</div></details>`}
 const hcard=g=>`<section><h3>${esc(g.t)}</h3><p>${esc(g.d)}</p><div class="chips">${g.h.map(h=>`<a href="https://www.instagram.com/explore/tags/${h}/" target="_blank" rel="noopener">#${h} · IG</a><a href="https://www.tiktok.com/tag/${h}" target="_blank" rel="noopener">TikTok</a>`).join('')}</div></section>`;
@@ -313,6 +331,7 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b||b.tagName==='SELECT')return;
   const id=b.closest('[data-id]').dataset.id,p={...items[id]};
   if(b.dataset.act==='msg'){$('#who').value=id;renderTpl();openSec('messages');$('nav').scrollIntoView()}
+  if(b.dataset.act==='step'){const n=Number(b.dataset.n);markSent(p,n,!(p.sent||{})[n]);return}
   if(b.dataset.act==='done'){p.due='';p.followed=true;p.updated=today();put(p);toast('Relance notée. Si pas de réponse, passe-la en « Pas intéressée ».')}
   if(b.dataset.act==='drop'){p.stage='lost';p.due='';put(p)}
   if(b.dataset.act==='edit'){editId=id;$('#dTitle').textContent=p.handle;$('#dName').value=p.name||'';$('#dDue').value=p.due||'';$('#dNote').value=p.note||'';$('#dOpt').checked=!!p.optout;$('#dlg').showModal()}
