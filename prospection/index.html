@@ -329,19 +329,26 @@ $('#exp').addEventListener('click',async()=>{
 /* ---------- boot ---------- */
 loadLocal();render();
 (async()=>{
-  const st=$('#saveState');
-  const timer=setTimeout(()=>{if(mode!=='db')st.textContent='Sauvegarde en ligne indisponible : tes fiches restent seulement dans ce navigateur.'},10000);
+  const st=$('#saveState'),off='Sauvegarde en ligne indisponible : tes fiches restent seulement dans ce navigateur.';
+  const timer=setTimeout(()=>{if(mode!=='db')st.textContent=off},10000);
   try{
     const [d,u]=await Promise.all([window.claude?.use('db'),window.claude?.use('user')]);
-    if(!d||!u){clearTimeout(timer);st.textContent='Sauvegarde en ligne indisponible : tes fiches restent seulement dans ce navigateur.';return}
-    const uid=await u.id();db=d;col='data/users/'+uid+'/prospects';
+    if(!d||!u){clearTimeout(timer);st.textContent=off;return}
+    const uid=await u.id();db=d;col='data/users/'+uid;
+    let extra={},synced=false;
     db.collection(col).onSnapshot(snap=>{clearTimeout(timer);
-      if(mode!=='db'){mode='db';const local=Object.values(items);items={};snap.docs.forEach(s=>{const v=s.data();items[v.id]=v});
-        if(!snap.metadata?.fromCache)local.filter(p=>!items[p.id]).forEach(p=>{items[p.id]=p;db.doc(col+'/'+p.id).set(p).catch(()=>{})});}
-      else{items={};snap.docs.forEach(s=>{const v=s.data();items[v.id]=v})}
-      st.textContent='Sauvegardé dans ton compte, privé : toi seule vois ces fiches.';render()},
+      const remote={};snap.docs.forEach(s=>{const v=s.data();if(v&&v.id)remote[v.id]=v});
+      if(mode!=='db'){mode='db';Object.values(items).forEach(p=>{extra[p.id]=p})}
+      if(!synced&&!snap.metadata?.fromCache){synced=true;
+        const up=Object.values(extra).filter(p=>!remote[p.id]);
+        Promise.all(up.map(p=>db.doc(col+'/'+p.id).set(p))).then(()=>{try{localStorage.removeItem(LS)}catch(e){}
+          if(up.length)toast(up.length+(up.length>1?' fiches de cet appareil récupérées':' fiche de cet appareil récupérée'))})
+          .catch(()=>{synced=false;toast("Certaines fiches de cet appareil n'ont pas pu être envoyées, je réessaie au prochain chargement")})}
+      Object.keys(extra).forEach(k=>{if(remote[k])delete extra[k]});
+      items={...extra,...remote};
+      st.textContent='Sauvegardé dans ton compte, privé : tes fiches sont les mêmes sur tous tes appareils.';render()},
       ()=>{clearTimeout(timer);mode='local';st.textContent='Sauvegarde en ligne refusée : tes fiches restent dans ce navigateur.'});
-  }catch(err){clearTimeout(timer);st.textContent='Sauvegarde en ligne indisponible : tes fiches restent seulement dans ce navigateur.'}
+  }catch(err){clearTimeout(timer);st.textContent=off}
 })();
 }
 </script>
