@@ -155,8 +155,8 @@ dialog::backdrop{background:rgb(0 0 0/.45)}
 <section class="band" id="messages" style="padding-top:0"><div class="wrap">
   <h2>Modèles de messages</h2>
   <p class="note">Choisis un prospect et le message se remplit avec son prénom et ton détail. Retouche-le toujours un peu avant d'envoyer : un message copié-collé se repère tout de suite.</p>
-  <div class="tools"><select id="who"><option value="">Choisir un prospect…</option></select><label style="flex:1 1 260px">Mon lien (bio.site)<input id="link" type="url" inputmode="url" value="https://bio.site/laetides54"></label></div>
-  <p class="note">Ton lien apparaît seulement dans les messages envoyés après une première réponse. Un lien dans un premier message privé ressemble à du spam, et Instagram peut le filtrer.</p>
+  <div class="tools"><select id="who"><option value="">Choisir un prospect…</option></select><label style="flex:1 1 260px">Mon lien (bio.site)<input id="link" type="url" inputmode="url" value="https://bio.site/laetides54"></label><label style="flex:1 1 260px">Vidéo de présentation (YouTube)<input id="video" type="url" inputmode="url" placeholder="Colle ici le lien de la vidéo"></label></div>
+  <p class="note">Ton lien et la vidéo apparaissent seulement dans les messages envoyés après une première réponse. Un lien dans un premier message privé ressemble à du spam, et Instagram peut le filtrer.</p>
   <div class="tpl" id="tpl"></div>
 </div></section>
 
@@ -197,7 +197,7 @@ const CRIT=[
  {k:'zone',t:'Dans ma zone ou livrable facilement',w:10},
  {k:'besoin',t:'Exprime un besoin (cherche un parfum, veut un revenu en plus…)',w:15}
 ];
-const STAGES=[['new','À contacter'],['sent','Contactée'],['reply','A répondu'],['meet','Échantillon / RDV'],['won','Gagnée'],['lost','Pas intéressée']];
+const STAGES=[['new','À contacter'],['sent','Contactée'],['reply','A répondu'],['meet','Échantillon / vidéo vue'],['won','Gagnée'],['lost','Pas intéressée']];
 const HASH=[
  {t:'Clientes parfum',d:'Des gens qui parlent de parfum et cherchent « leur » odeur.',h:['parfum','parfumaddict','parfumfemme','parfumhomme','collectionparfum','odeurdujour','perfumetok']},
  {t:'Beauté et soin',d:'Des routines, des avis produits, des petites créatrices beauté.',h:['routinebeaute','skincareroutine','soinvisage','beautefrance','cosmetique','makeupfrance']},
@@ -209,8 +209,9 @@ const TPL=[
  {t:'Cliente : elle demande à voir les produits',m:`Avec plaisir {prenom} ! Tout est regroupé ici : {lien}\nTu y trouveras les parfums par familles, les soins et les produits maison. Dis-moi ce qui te tente et je te conseille 😊`},
  {t:'Cliente : proposer un échantillon',m:`Avec plaisir {prenom} ! D'après ce que tu me dis, je pense que tu aimerais les notes {detail}.\nLe mieux c'est de tester : je peux te faire parvenir des échantillons, comme ça tu sens sur ta peau avant de décider. Tu préfères plutôt frais ou plutôt gourmand ?\nEt si tu veux voir ce que je propose en attendant : {lien}`},
  {t:'Relance douce (une seule fois)',m:`Hello {prenom}, je reviens vers toi vite fait pour mon message de l'autre jour 🙂\nSi ce n'est pas le moment, aucun souci, je ne t'embête plus. Belle journée !`},
- {t:'Future conseillère : ouvrir la discussion',m:`Coucou {prenom} ! Je te suis depuis peu, j'aime beaucoup ta façon de parler de {detail}.\nDe mon côté je fais de la vente directe (parfum, cosmétique, maison) à côté. Je ne vais pas te vendre du rêve : ça demande du temps et ça ne marche pas pour tout le monde.\nSi un jour tu es curieuse de voir comment ça se passe concrètement, je te raconte, sans pression.`},
- {t:'Future conseillère : elle est curieuse',m:`Super {prenom} ! Je t'explique tout simplement : comment je m'organise, ce que ça me prend comme temps, et aussi ce qui est moins facile.\nTu as un aperçu de mon activité ici : {lien}\nOn peut s'appeler 15 minutes cette semaine si tu veux, tu me dis ce qui t'arrange.`}
+ {t:'Future conseillère : premier message',m:`Coucou, j’ai vu ton commentaire sur le complément de revenu 😊 Moi je suis assistante maternelle et je vends des parfums à côté pour compléter mes revenus. Si tu veux, je peux t’expliquer comment ça marche, sans engagement. Tu recherches plutôt un petit complément ou quelque chose de plus régulier ?`},
+ {t:'Future conseillère : envoyer la vidéo',m:`Super, merci pour ta réponse {prenom} 😊\nLe plus simple pour comprendre, c’est la présentation que notre responsable a enregistrée, tout y est expliqué : {video}\nRegarde-la tranquillement quand tu as un moment, et dis-moi ce que tu en penses ou les questions que tu te poses. Je te réponds ici.`},
+ {t:'Future conseillère : après la vidéo',m:`Coucou {prenom} ! Tu as eu le temps de regarder la vidéo ? 😊\nAucune pression, dis-moi juste ce qui t’a parlé ou ce qui te fait hésiter, je te réponds franchement.`}
 ];
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -281,7 +282,7 @@ function render(){
   sel.value=items[cur]?cur:'';renderTpl();
 }
 function renderTpl(){const p=items[$('#who').value];
-  const fill=m=>m.replace(/\{prenom\}/g,p&&p.name?p.name:'{prenom}').replace(/\{detail\}/g,p&&p.note?p.note:'{detail}').replace(/\{lien\}/g,$('#link').value.trim()||'{lien}');
+  const fill=m=>m.replace(/\{prenom\}/g,p&&p.name?p.name:'{prenom}').replace(/\{detail\}/g,p&&p.note?p.note:'{detail}').replace(/\{lien\}/g,$('#link').value.trim()||'{lien}').replace(/\{video\}/g,$('#video').value.trim()||'{video}').replace(/ \{prenom\}/g,'');
   $('#tpl').innerHTML=TPL.map((x,i)=>`<section><h3>${esc(x.t)}</h3><pre id="t${i}">${esc(fill(x.m))}</pre><div class="row"><button class="small" data-copy="t${i}">Copier</button></div></section>`).join('')}
 $('#hash').innerHTML=HASH.map(g=>`<section><h3>${esc(g.t)}</h3><p>${esc(g.d)}</p><div class="chips">${g.h.map(h=>`<a href="https://www.instagram.com/explore/tags/${h}/" target="_blank" rel="noopener">#${h} · IG</a><a href="https://www.tiktok.com/tag/${h}" target="_blank" rel="noopener">TikTok</a>`).join('')}</div></section>`).join('');
 
@@ -290,6 +291,8 @@ $('#hash').innerHTML=HASH.map(g=>`<section><h3>${esc(g.t)}</h3><p>${esc(g.d)}</p
 $('#who').addEventListener('change',renderTpl);
 try{const l=localStorage.getItem('prospection.link');if(l!==null)$('#link').value=l}catch(e){}
 $('#link').addEventListener('input',()=>{try{localStorage.setItem('prospection.link',$('#link').value)}catch(e){}renderTpl()});
+try{const v=localStorage.getItem('prospection.video');if(v)$('#video').value=v}catch(e){}
+$('#video').addEventListener('input',()=>{try{localStorage.setItem('prospection.video',$('#video').value)}catch(e){}renderTpl()});
 document.addEventListener('change',e=>{if(e.target.dataset.act!=='stage')return;const p={...items[e.target.closest('[data-id]').dataset.id]};
   p.stage=e.target.value;p.updated=today();
   if(p.stage==='sent'&&!p.due)p.due=plus(3);
