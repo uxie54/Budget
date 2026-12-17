@@ -68,7 +68,7 @@ legend{font-weight:600;padding:0 6px}
 .sc{font:700 18px Outfit,sans-serif;color:var(--rose);flex:none}
 .card p{margin:6px 0;font-size:14px;color:var(--mute);overflow-wrap:anywhere}
 .card .row{gap:6px;margin-top:8px}
-.card select{min-height:36px;padding:4px 8px;font-size:14px;width:auto;flex:1}
+.card select{min-height:36px;padding:4px 8px;font-size:14px;width:auto;flex:1 1 100%}
 .due{color:var(--warn);font-weight:600;font-size:13px}
 .late{color:var(--rose)}
 .empty{color:var(--mute);font-size:14px;padding:6px 2px}
@@ -89,18 +89,15 @@ dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);co
 dialog::backdrop{background:rgb(0 0 0/.45)}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.on{opacity:1}
-main>section{border-top:1px solid var(--line);padding-block:clamp(14px,2.4vw,24px)}
-main>section:first-child{border-top:0}
-h2:has(.fold){margin:0}
-.fold{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;min-height:52px;cursor:pointer;font:600 clamp(22px,2.6vw,30px)/1.1 Outfit,Inter,sans-serif;color:var(--ink);border-radius:10px}
-.fold::after{content:"";width:12px;height:12px;border-right:3px solid var(--rose);border-bottom:3px solid var(--rose);transform:rotate(45deg);margin:-6px 6px 0 auto;transition:transform .2s;flex:none}
-.fold[aria-expanded=false]::after{transform:rotate(-45deg);margin-top:0}
-.fold:focus-visible{outline:3px solid var(--rose);outline-offset:4px}
+main>section{padding-block:clamp(16px,2.6vw,28px)}
+main>section:not(.on){display:none}
+nav a{display:inline-flex;align-items:center;gap:6px}
+nav a.on{background:var(--rose);color:var(--roseink)}
+nav a.on .cnt{background:var(--roseink);color:var(--rose)}
+.closed{padding:28px max(5vw,16px);color:var(--mute);text-align:center}
 .cnt{font:600 14px Inter,sans-serif;background:var(--pale);color:var(--ink);border-radius:999px;padding:3px 10px}
 .cnt.hot{background:var(--rose);color:var(--roseink)}
 .cnt:empty{display:none}
-.shut .wrap>:not(h2){display:none!important}
-.wrap>h2+*{margin-top:8px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -113,12 +110,12 @@ h2:has(.fold){margin:0}
 </div></header>
 
 <nav><div class="scroll">
-  <a href="#ajouter">Ajouter</a><a href="#suivi">Suivi</a><a href="#relances">Relances</a><a href="#recherche">Où chercher</a><a href="#messages">Messages</a><a href="#regles">Règles d'or</a>
+  <a href="#ajouter" aria-controls="ajouter">Ajouter</a><a href="#suivi" aria-controls="suivi">Suivi <span class="cnt" id="cSuivi"></span></a><a href="#relances" aria-controls="relances">Relances <span class="cnt" id="cRel"></span></a><a href="#recherche" aria-controls="recherche">Où chercher</a><a href="#messages" aria-controls="messages">Messages</a><a href="#regles" aria-controls="regles">Règles d'or</a>
 </div></nav>
 
 <main>
+<p class="closed" id="closed" hidden>Touche un onglet ci-dessus pour l’ouvrir.</p>
 <section class="band" id="ajouter"><div class="wrap">
-  <h2><button class="fold" aria-expanded="true">Ajouter un prospect</button></h2>
   <p class="note">Coche ce que tu vois sur le profil : le score se calcule tout seul.</p>
   <form id="f" class="add" autocomplete="off">
     <div class="grid" style="align-content:start">
@@ -141,7 +138,6 @@ h2:has(.fold){margin:0}
 </div></section>
 
 <section class="band" id="suivi"><div class="wrap">
-  <h2><button class="fold" aria-expanded="true">Suivi <span class="cnt" id="cSuivi"></span></button></h2>
   <div class="tools">
     <input id="q" type="search" placeholder="Rechercher un pseudo, une ville, une note…">
     <select id="fltType"><option value="">Tous les profils</option><option value="cliente">Clientes</option><option value="recrue">Futures conseillères</option></select>
@@ -152,19 +148,16 @@ h2:has(.fold){margin:0}
 </div></section>
 
 <section class="band" id="relances"><div class="wrap">
-  <h2><button class="fold" aria-expanded="true">À relancer <span class="cnt" id="cRel"></span></button></h2>
   <p class="note">Quand tu passes quelqu'un en « Contactée », une relance est prévue 3 jours plus tard. Une seule relance, puis on lâche.</p>
   <div class="list" id="fu"></div>
 </div></section>
 
 <section class="band" id="recherche"><div class="wrap">
-  <h2><button class="fold" aria-expanded="true">Où chercher</button></h2>
   <p class="note">Chaque hashtag s'ouvre dans Instagram ou TikTok. Le plus efficace : les commentaires sous les posts. Une personne qui commente « je cherche un parfum qui tient » vaut dix comptes pris au hasard.</p>
   <div class="hash" id="hash"></div>
 </div></section>
 
 <section class="band" id="messages"><div class="wrap">
-  <h2><button class="fold" aria-expanded="true">Modèles de messages</button></h2>
   <p class="note">Choisis un prospect et le message se remplit avec son prénom et ton détail. Retouche-le toujours un peu avant d'envoyer : un message copié-collé se repère tout de suite.</p>
   <div class="tools"><select id="who"><option value="">Choisir un prospect…</option></select><label style="flex:1 1 260px">Mon lien (bio.site)<input id="link" type="url" inputmode="url" value="https://bio.site/laetides54"></label><label style="flex:1 1 260px">Vidéo de présentation (YouTube)<input id="video" type="url" inputmode="url" placeholder="Colle ici le lien de la vidéo"></label></div>
   <p class="note">Ton lien et la vidéo apparaissent seulement dans les messages envoyés après une première réponse. Un lien dans un premier message privé ressemble à du spam, et Instagram peut le filtrer.</p>
@@ -172,7 +165,6 @@ h2:has(.fold){margin:0}
 </div></section>
 
 <section class="band" id="regles"><div class="wrap">
-  <h2><button class="fold" aria-expanded="true">Règles d'or</button></h2>
   <ul>
     <li><b>Jamais de nom de grande marque</b> dans tes messages, tes posts ou tes stories (« le dupe de… », « comme le… »). Les tableaux d'équivalence avec des marques ont déjà valu des condamnations en contrefaçon. Parle de familles olfactives : boisé, vanillé, floral, ambré.</li>
     <li><b>Aucune promesse de revenus</b> pour recruter. Pas de « tu peux gagner 2 000 € par mois ». C'est trompeur, et c'est ce qui fait fuir les gens méfiants envers la vente directe.</li>
@@ -286,7 +278,7 @@ function render(){
     .map(([v,l])=>`<div><b>${esc(v)}</b>${l}</div>`).join('');
   $('#cSuivi').textContent=all.length||'';const cr=$('#cRel');cr.textContent=fu.length?fu.length+" aujourd'hui":'';cr.classList.toggle('hot',fu.length>0);
   $('#board').innerHTML=STAGES.map(([k,l])=>{const c=list.filter(p=>p.stage===k);
-    return `<div class="col"><h3>${l}<span>${c.length}</span></h3>${c.length?c.map(cardHtml).join(''):`<div class="empty">${k==='new'&&!all.length?'Ajoute ton premier profil juste au-dessus.':'Personne ici pour l\'instant.'}</div>`}</div>`}).join('');
+    return `<div class="col"><h3>${l}<span>${c.length}</span></h3>${c.length?c.map(cardHtml).join(''):`<div class="empty">${k==='new'&&!all.length?'Ajoute ton premier profil dans l’onglet Ajouter.':'Personne ici pour l\'instant.'}</div>`}</div>`}).join('');
   const upcoming=active.filter(p=>p.due&&['sent','reply','meet'].includes(p.stage)).sort((a,b)=>a.due.localeCompare(b.due));
   $('#fu').innerHTML=upcoming.length?upcoming.map(p=>`<div class="fu" data-id="${esc(p.id)}"><div><b>${esc(p.handle)}</b> <span class="note">· ${esc(STAGES.find(s=>s[0]===p.stage)[1])} · ${p.due<t?'en retard depuis le '+fr(p.due):p.due===t?"aujourd'hui":'le '+fr(p.due)}</span></div>
      <div class="row"><button class="small" data-act="msg">Message de relance</button><button class="small" data-act="done">Relancée</button><button class="small" data-act="drop">Sans suite</button></div></div>`).join('')
@@ -320,7 +312,7 @@ document.addEventListener('click',async e=>{
   if(c){try{await navigator.clipboard.writeText($('#'+c.dataset.copy).textContent);toast('Message copié')}catch(err){toast('Sélectionne le texte et copie-le à la main')}return}
   const b=e.target.closest('[data-act]');if(!b||b.tagName==='SELECT')return;
   const id=b.closest('[data-id]').dataset.id,p={...items[id]};
-  if(b.dataset.act==='msg'){$('#who').value=id;renderTpl();openSec('messages');location.hash='messages';$('#messages').scrollIntoView()}
+  if(b.dataset.act==='msg'){$('#who').value=id;renderTpl();openSec('messages');$('nav').scrollIntoView()}
   if(b.dataset.act==='done'){p.due='';p.followed=true;p.updated=today();put(p);toast('Relance notée. Si pas de réponse, passe-la en « Pas intéressée ».')}
   if(b.dataset.act==='drop'){p.stage='lost';p.due='';put(p)}
   if(b.dataset.act==='edit'){editId=id;$('#dTitle').textContent=p.handle;$('#dName').value=p.name||'';$('#dDue').value=p.due||'';$('#dNote').value=p.note||'';$('#dOpt').checked=!!p.optout;$('#dlg').showModal()}
@@ -338,17 +330,18 @@ $('#exp').addEventListener('click',async()=>{
   try{await navigator.clipboard.writeText(csv);toast('CSV copié : colle-le dans un tableur')}catch(err){toast("Export indisponible ici")}
 });
 
-/* ---------- fold ---------- */
-const FK='prospection.folds',DEF={ajouter:1,suivi:1,relances:1};
-let folds={};try{folds=JSON.parse(localStorage.getItem(FK)||'null')||{}}catch(e){}
-function setSec(id,open,keep){const sec=document.getElementById(id);if(!sec)return;sec.classList.toggle('shut',!open);sec.querySelector('.fold').setAttribute('aria-expanded',String(open));
-  if(!keep){folds[id]=open?1:0;try{localStorage.setItem(FK,JSON.stringify(folds))}catch(e){}}}
-function openSec(id){setSec(id,true)}
-document.querySelectorAll('main>section').forEach(sec=>{setSec(sec.id,sec.id in folds?!!folds[sec.id]:!!DEF[sec.id],true);
-  sec.querySelector('.fold').addEventListener('click',()=>setSec(sec.id,sec.classList.contains('shut')))});
-const fromHash=()=>{const id=location.hash.slice(1);if(document.getElementById(id)?.closest('main'))openSec(id)};
-document.querySelectorAll('nav a').forEach(a=>a.addEventListener('click',()=>openSec(a.getAttribute('href').slice(1))));
-addEventListener('hashchange',fromHash);fromHash();
+/* ---------- tabs ---------- */
+const TK='prospection.tab';
+function showTab(id){document.querySelectorAll('main>section').forEach(sec=>sec.classList.toggle('on',sec.id===id));
+  document.querySelectorAll('nav a').forEach(a=>{const on=a.getAttribute('href')==='#'+id;a.classList.toggle('on',on);a.setAttribute('aria-expanded',String(on))});
+  $('#closed').hidden=!!id;try{localStorage.setItem(TK,id||'none')}catch(e){}}
+function openSec(id){showTab(id)}
+document.querySelectorAll('nav a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();const id=a.getAttribute('href').slice(1);
+  showTab(a.classList.contains('on')?'':id)}));
+let startTab='ajouter';try{const t=localStorage.getItem(TK);if(t)startTab=t==='none'?'':t}catch(e){}
+const h=location.hash.slice(1);if(document.getElementById(h)?.closest('main'))startTab=h;
+showTab(document.getElementById(startTab)?.closest('main')?startTab:'');
+addEventListener('hashchange',()=>{const id=location.hash.slice(1);if(document.getElementById(id)?.closest('main'))showTab(id)});
 
 /* ---------- boot ---------- */
 loadLocal();render();
